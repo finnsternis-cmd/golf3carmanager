@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0d0d0d"/>
+  <rect x="18" y="18" width="476" height="476" rx="82" fill="none" stroke="#e10600" stroke-width="10"/>
+  <circle cx="256" cy="240" r="142" fill="none" stroke="#e10600" stroke-width="24"/>
+  <!-- V -->
+  <path d="M162 142 L242 308 L256 278 L194 142 Z" fill="#ffffff"/>
+  <!-- W -->
+  <path d="M268 142 L214 268 L228 298 L286 164 L318 238 L350 142 L318 142 L298 202 Z" fill="#ffffff"/>
+  <text x="256" y="438" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="62" letter-spacing="4">GOLF GL</text>
+</svg>

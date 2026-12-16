@@ -1,0 +1,19 @@
+{
+  "name": "GOLF GL – Fahrzeugmanager",
+  "short_name": "GOLF GL",
+  "description": "Wartungsintervalle, Checklisten, Historie, Tankkosten und Ersatzteile für den VW Golf 3 GL (1995, 1.6L, 75 PS).",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0d0d0d",
+  "theme_color": "#0d0d0d",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
