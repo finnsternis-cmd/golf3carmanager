@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>GOLF GL (1995) – Fahrzeugmanager (Jubi-GTI Edition)</title>
@@ -12,7 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="GOLF GL" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <style>
     :root {
       --bg-main: #0d0d0d;
@@ -58,7 +56,6 @@
     /* Header */
     header {
       background: linear-gradient(180deg, #191919 0%, #0f0f0f 100%);
-      padding-top: env(safe-area-inset-top);
       border-bottom: 2px solid var(--red);
       position: sticky;
       top: 0;
@@ -242,14 +239,6 @@
       margin-bottom: 16px;
     }
 
-    .card-plain {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 16px;
-    }
-
     .card-title {
       font-size: 1.05rem;
       font-weight: 800;
@@ -260,6 +249,45 @@
       justify-content: space-between;
       gap: 8px;
       flex-wrap: wrap;
+    }
+
+    /* Collapsible Cards */
+    .collapsible-toggle {
+      width: 100%;
+      background: transparent;
+      color: var(--text);
+      padding: 2px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      font-size: 1.02rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .collapsible-toggle:hover { color: #f4f4f5; }
+
+    .collapsible-chevron {
+      color: var(--red);
+      font-size: 0.9rem;
+      transition: transform 0.2s ease;
+    }
+
+    .collapsible-card.open .collapsible-chevron {
+      transform: rotate(180deg);
+    }
+
+    .collapsible-body {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .collapsible-card.open .collapsible-body {
+      display: block;
+      animation: fadeIn 0.18s ease;
     }
 
     .grid-2 {
@@ -285,6 +313,44 @@
     .stat-label { font-size: 0.75rem; color: var(--text-muted); }
     .stat-val { font-size: 1.3rem; font-weight: 900; color: #fff; margin: 2px 0; }
     .stat-sub { font-size: 0.72rem; color: var(--text-silver); }
+
+    /* Monthly Fuel Table */
+    .monthly-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .month-cell {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+
+    .month-cell.has-data {
+      border-left: 3px solid var(--red);
+    }
+
+    .month-cell .m-name {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .month-cell .m-val {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #fff;
+      margin-top: 2px;
+    }
+
+    .month-cell.empty .m-val {
+      color: #52525b;
+      font-weight: 600;
+    }
 
     /* Form Controls */
     .form-grid {
@@ -546,14 +612,40 @@
       border: 1px solid var(--red);
       border-radius: 14px;
       width: 100%;
-      max-width: 480px;
+      max-width: 520px;
       padding: 18px;
       max-height: 90vh;
       overflow-y: auto;
     }
 
+    .preview-list {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 10px 0;
+      font-size: 0.84rem;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .preview-list li {
+      margin-left: 16px;
+      margin-bottom: 4px;
+      color: var(--text-silver);
+    }
+
     .muted { color: var(--text-muted); font-size: 0.82rem; }
     .row-gap { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .sync-status {
+      font-size: 0.76rem;
+      color: var(--text-silver);
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+    }
   </style>
 </head>
 <body>
@@ -597,35 +689,63 @@
     <section id="tab-wartung" class="section-panel active">
       <div id="dueAlertsContainer"></div>
 
-      <div class="card">
-        <div class="card-title">
+      <!-- Einklappbare Fahrzeugdaten -->
+      <div class="card collapsible-card" id="cardVehicleForm">
+        <button type="button" class="collapsible-toggle" onclick="toggleCollapsible('cardVehicleForm')">
           <span>Fahrzeugdaten – VW Golf 3 GL (1995)</span>
-          <button class="btn-ghost btn-sm" onclick="saveVehicleForm()">Fahrzeug speichern</button>
+          <span class="collapsible-chevron">▼</span>
+        </button>
+        <div class="collapsible-body">
+          <div class="form-grid">
+            <div class="field">
+              <label>Marke</label>
+              <input type="text" id="vehBrand" />
+            </div>
+            <div class="field">
+              <label>Modell / Linie</label>
+              <input type="text" id="vehModel" />
+            </div>
+            <div class="field">
+              <label>Baujahr</label>
+              <input type="number" id="vehYear" />
+            </div>
+            <div class="field">
+              <label>Motorisierung</label>
+              <input type="text" id="vehEngine" />
+            </div>
+            <div class="field">
+              <label>Leistung (PS)</label>
+              <input type="number" id="vehHp" />
+            </div>
+            <div class="field">
+              <label>Aktueller Kilometerstand</label>
+              <input type="number" id="vehKm" />
+            </div>
+          </div>
+          <div class="row-gap" style="margin-top:8px;">
+            <button class="btn-red btn-sm" onclick="saveVehicleForm()">Fahrzeug speichern</button>
+          </div>
         </div>
-        <div class="form-grid">
-          <div class="field">
-            <label>Marke</label>
-            <input type="text" id="vehBrand" />
+      </div>
+
+      <!-- Einklappbare TXT-Sicherung (Export / Import / Auto-Sync) -->
+      <div class="card collapsible-card" id="cardBackup">
+        <button type="button" class="collapsible-toggle" onclick="toggleCollapsible('cardBackup')">
+          <span>TXT-Datensicherung (Export & Import)</span>
+          <span class="collapsible-chevron">▼</span>
+        </button>
+        <div class="collapsible-body">
+          <p class="muted" style="margin-bottom:10px;">
+            Exportiert und importiert Fahrzeugstammdaten, Wartungsintervalle, Checklisten, Historie, Tankvorgänge und Ersatzteile als strukturierte, versionierte TXT-Datei.
+          </p>
+          <div class="row-gap" style="margin-bottom:10px;">
+            <button class="btn-red btn-sm" onclick="exportToTxt()">TXT exportieren</button>
+            <button class="btn-ghost btn-sm" onclick="document.getElementById('txtImportInput').click()">TXT importieren</button>
+            <button class="btn-ghost btn-sm" id="btnLinkTxtFile" onclick="linkAutoUpdateTxtFile()">Auto-TXT-Datei verbinden</button>
+            <input type="file" id="txtImportInput" accept=".txt,text/plain" style="display:none;" onchange="handleTxtFileSelected(event)" />
           </div>
-          <div class="field">
-            <label>Modell / Linie</label>
-            <input type="text" id="vehModel" />
-          </div>
-          <div class="field">
-            <label>Baujahr</label>
-            <input type="number" id="vehYear" />
-          </div>
-          <div class="field">
-            <label>Motorisierung</label>
-            <input type="text" id="vehEngine" />
-          </div>
-          <div class="field">
-            <label>Leistung (PS)</label>
-            <input type="number" id="vehHp" />
-          </div>
-          <div class="field">
-            <label>Aktueller Kilometerstand</label>
-            <input type="number" id="vehKm" />
+          <div class="sync-status" id="txtSyncStatus">
+            TXT-Bestand aktuell – auf iPhone Safari bitte nach Änderungen bei Bedarf erneut exportieren.
           </div>
         </div>
       </div>
@@ -690,42 +810,65 @@
 
     <!-- TAB 3: HISTORIE (ZEITSTRAHL) -->
     <section id="tab-historie" class="section-panel">
-      <div class="card">
-        <div class="card-title">
-          <span>Neuen Historien-Eintrag erfassen</span>
+      <!-- Kostenübersicht Historie -->
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="stat-box">
+          <div class="stat-label">Gesamtkosten Historie</div>
+          <div class="stat-val" id="histTotalCost">0,00 €</div>
+          <div class="stat-sub">alle Einträge</div>
         </div>
-        <div class="form-grid">
-          <div class="field">
-            <label>Kilometerstand</label>
-            <input type="number" id="histKm" placeholder="z. B. 184500" />
+        <div class="stat-box">
+          <div class="stat-label" id="histYearLabel">Kosten Jahr</div>
+          <div class="stat-val" id="histYearCost">0,00 €</div>
+          <div class="stat-sub">aktuelles Kalenderjahr</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label" id="histMonthLabel">Kosten Monat</div>
+          <div class="stat-val" id="histMonthCost">0,00 €</div>
+          <div class="stat-sub">aktueller Kalendermonat</div>
+        </div>
+      </div>
+
+      <!-- Einklappbares Formular Historie -->
+      <div class="card collapsible-card" id="cardHistForm">
+        <button type="button" class="collapsible-toggle" onclick="toggleCollapsible('cardHistForm')">
+          <span>+ Neuen Historien-Eintrag erfassen</span>
+          <span class="collapsible-chevron">▼</span>
+        </button>
+        <div class="collapsible-body">
+          <div class="form-grid">
+            <div class="field">
+              <label>Kilometerstand</label>
+              <input type="number" id="histKm" placeholder="z. B. 184500" />
+            </div>
+            <div class="field">
+              <label>Datum</label>
+              <input type="date" id="histDate" />
+            </div>
+            <div class="field">
+              <label>Kategorie</label>
+              <select id="histCategory">
+                <option value="Wartung">Wartung</option>
+                <option value="Reparatur">Reparatur</option>
+                <option value="Umbau/Tuning">Umbau/Tuning</option>
+                <option value="HU/AU">HU/AU</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Kosten (€)</label>
+              <input type="number" step="0.01" id="histCost" placeholder="z. B. 149.00" />
+            </div>
           </div>
           <div class="field">
-            <label>Datum</label>
-            <input type="date" id="histDate" />
+            <label>Titel</label>
+            <input type="text" id="histTitle" placeholder="z. B. Zahnriemen + Wasserpumpe erneuert" />
           </div>
           <div class="field">
-            <label>Kategorie</label>
-            <select id="histCategory">
-              <option value="Wartung">Wartung</option>
-              <option value="Reparatur">Reparatur</option>
-              <option value="Umbau/Tuning">Umbau/Tuning</option>
-              <option value="HU/AU">HU/AU</option>
-            </select>
+            <label>Beschreibung / Details</label>
+            <textarea id="histDesc" placeholder="Teile, Werkstatt, Besonderheiten..."></textarea>
           </div>
-          <div class="field">
-            <label>Kosten (€)</label>
-            <input type="number" step="0.01" id="histCost" placeholder="z. B. 149.00" />
-          </div>
+          <button class="btn-red" onclick="addHistoryEntry()">In Zeitstrahl speichern</button>
         </div>
-        <div class="field">
-          <label>Titel</label>
-          <input type="text" id="histTitle" placeholder="z. B. Zahnriemen + Wasserpumpe erneuert" />
-        </div>
-        <div class="field">
-          <label>Beschreibung / Details</label>
-          <textarea id="histDesc" placeholder="Teile, Werkstatt, Besonderheiten..."></textarea>
-        </div>
-        <button class="btn-red" onclick="addHistoryEntry()">In Zeitstrahl speichern</button>
       </div>
 
       <div class="card">
@@ -756,31 +899,46 @@
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-title"><span>Tankvorgang eintragen</span></div>
-        <div class="form-grid">
-          <div class="field">
-            <label>Datum</label>
-            <input type="date" id="fuelDate" />
+      <!-- Einklappbares Formular Tanken -->
+      <div class="card collapsible-card" id="cardFuelForm">
+        <button type="button" class="collapsible-toggle" onclick="toggleCollapsible('cardFuelForm')">
+          <span>+ Tankvorgang eintragen</span>
+          <span class="collapsible-chevron">▼</span>
+        </button>
+        <div class="collapsible-body">
+          <div class="form-grid">
+            <div class="field">
+              <label>Datum</label>
+              <input type="date" id="fuelDate" />
+            </div>
+            <div class="field">
+              <label>Kilometerstand</label>
+              <input type="number" id="fuelKm" />
+            </div>
+            <div class="field">
+              <label>Liter</label>
+              <input type="number" step="0.01" id="fuelLiters" placeholder="z. B. 42.5" />
+            </div>
+            <div class="field">
+              <label>Gesamtpreis (€)</label>
+              <input type="number" step="0.01" id="fuelTotalPrice" placeholder="z. B. 74.50" />
+            </div>
+            <div class="field">
+              <label>Preis / Liter (€) – optional</label>
+              <input type="number" step="0.001" id="fuelPricePerLiter" placeholder="auto" />
+            </div>
           </div>
-          <div class="field">
-            <label>Kilometerstand</label>
-            <input type="number" id="fuelKm" />
-          </div>
-          <div class="field">
-            <label>Liter</label>
-            <input type="number" step="0.01" id="fuelLiters" placeholder="z. B. 42.5" />
-          </div>
-          <div class="field">
-            <label>Gesamtpreis (€)</label>
-            <input type="number" step="0.01" id="fuelTotalPrice" placeholder="z. B. 74.50" />
-          </div>
-          <div class="field">
-            <label>Preis / Liter (€) – optional</label>
-            <input type="number" step="0.001" id="fuelPricePerLiter" placeholder="auto" />
-          </div>
+          <button class="btn-red" onclick="addFuelEntry()">Tankvorgang speichern</button>
         </div>
-        <button class="btn-red" onclick="addFuelEntry()">Tankvorgang speichern</button>
+      </div>
+
+      <!-- Monatliche Tankkostenübersicht -->
+      <div class="card">
+        <div class="card-title">
+          <span>Monatliche Kostenübersicht</span>
+          <select id="fuelYearSelect" onchange="renderFuelMonthly()" style="width:auto;padding:5px 10px;font-size:0.78rem;"></select>
+        </div>
+        <div id="fuelMonthlyContainer"></div>
       </div>
 
       <div class="card">
@@ -791,53 +949,88 @@
 
     <!-- TAB 5: TEILE -->
     <section id="tab-teile" class="section-panel">
-      <div class="card">
-        <div class="card-title"><span>Ersatzteil / Fahrzeugakte speichern</span></div>
-        <div class="form-grid">
-          <div class="field">
-            <label>Bezeichnung</label>
-            <input type="text" id="partName" placeholder="z. B. Zylinderkopfdichtungssatz" />
-          </div>
-          <div class="field">
-            <label>Teilenummer / OE-Nummer</label>
-            <input type="text" id="partOe" placeholder="z. B. 032 198 012 B" />
-          </div>
-          <div class="field">
-            <label>Kategorie</label>
-            <select id="partCategory">
-              <option value="Motor & Dichtung">Motor & Dichtung</option>
-              <option value="Riemen & Kühlung">Riemen & Kühlung</option>
-              <option value="Fahrwerk & Bremsen">Fahrwerk & Bremsen</option>
-              <option value="Zündung & Filter">Zündung & Filter</option>
-              <option value="Innenraum & Karosserie">Innenraum & Karosserie</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Einbaudatum</label>
-            <input type="date" id="partDate" />
-          </div>
-          <div class="field">
-            <label>Einbau-Kilometerstand</label>
-            <input type="number" id="partKm" />
-          </div>
-          <div class="field">
-            <label>Kaufpreis (€)</label>
-            <input type="number" step="0.01" id="partPrice" placeholder="z. B. 68.50" />
-          </div>
-          <div class="field">
-            <label>Shop / Quelle</label>
-            <input type="text" id="partShop" placeholder="z. B. Autodoc / VW Classic" />
-          </div>
+      <!-- Kostenübersicht Ersatzteile -->
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="stat-box">
+          <div class="stat-label">Gesamtausgaben Teile</div>
+          <div class="stat-val" id="partsTotalCost">0,00 €</div>
+          <div class="stat-sub">seit Beginn</div>
         </div>
-        <div class="field">
-          <label>Notizen (z. B. passend für Golf 3 1.6 AEA/ABU/1F)</label>
-          <input type="text" id="partNotes" placeholder="z. B. Passend für 1.6 75 PS MKB AEA" />
+        <div class="stat-box">
+          <div class="stat-label" id="partsYearLabel">Ausgaben Jahr</div>
+          <div class="stat-val" id="partsYearCost">0,00 €</div>
+          <div class="stat-sub">aktuelles Kalenderjahr</div>
         </div>
-        <button class="btn-red" onclick="addPartEntry()">Teil speichern</button>
+        <div class="stat-box">
+          <div class="stat-label" id="partsMonthLabel">Ausgaben Monat</div>
+          <div class="stat-val" id="partsMonthCost">0,00 €</div>
+          <div class="stat-sub">aktueller Kalendermonat</div>
+        </div>
+      </div>
+
+      <!-- Einklappbares Formular Ersatzteile -->
+      <div class="card collapsible-card" id="cardPartForm">
+        <button type="button" class="collapsible-toggle" onclick="toggleCollapsible('cardPartForm')">
+          <span>+ Ersatzteil / Fahrzeugakte speichern</span>
+          <span class="collapsible-chevron">▼</span>
+        </button>
+        <div class="collapsible-body">
+          <div class="form-grid">
+            <div class="field">
+              <label>Bezeichnung</label>
+              <input type="text" id="partName" placeholder="z. B. Zylinderkopfdichtungssatz" />
+            </div>
+            <div class="field">
+              <label>Teilenummer / OE-Nummer</label>
+              <input type="text" id="partOe" placeholder="z. B. 032 198 012 B" />
+            </div>
+            <div class="field">
+              <label>Kategorie</label>
+              <select id="partCategory">
+                <option value="Motor & Dichtung">Motor & Dichtung</option>
+                <option value="Riemen & Kühlung">Riemen & Kühlung</option>
+                <option value="Fahrwerk & Bremsen">Fahrwerk & Bremsen</option>
+                <option value="Zündung & Filter">Zündung & Filter</option>
+                <option value="Innenraum & Karosserie">Innenraum & Karosserie</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Einbaudatum</label>
+              <input type="date" id="partDate" />
+            </div>
+            <div class="field">
+              <label>Einbau-Kilometerstand</label>
+              <input type="number" id="partKm" />
+            </div>
+            <div class="field">
+              <label>Kaufpreis (€)</label>
+              <input type="number" step="0.01" id="partPrice" placeholder="z. B. 68.50" />
+            </div>
+            <div class="field">
+              <label>Shop / Quelle</label>
+              <input type="text" id="partShop" placeholder="z. B. Autodoc / VW Classic" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Notizen (z. B. passend für Golf 3 1.6 AEA/ABU/1F)</label>
+            <input type="text" id="partNotes" placeholder="z. B. Passend für 1.6 75 PS MKB AEA" />
+          </div>
+          <button class="btn-red" onclick="addPartEntry()">Teil speichern</button>
+        </div>
       </div>
 
       <div class="card">
-        <div class="card-title"><span>Teilelager & Fahrzeugakte</span></div>
+        <div class="card-title">
+          <span>Teilelager & Fahrzeugakte</span>
+          <select id="partSortSelect" onchange="renderParts()" style="width:auto;padding:5px 10px;font-size:0.78rem;">
+            <option value="date_desc">Datum absteigend</option>
+            <option value="date_asc">Datum aufsteigend</option>
+            <option value="name_asc">Alphabetisch A–Z</option>
+            <option value="name_desc">Alphabetisch Z–A</option>
+            <option value="price_asc">Preis aufsteigend</option>
+            <option value="price_desc">Preis absteigend</option>
+          </select>
+        </div>
         <div class="field">
           <input type="text" id="partSearch" oninput="renderParts()" placeholder="Suche nach Name, OE-Nummer, Shop oder Notiz..." />
         </div>
@@ -930,6 +1123,30 @@
     </div>
   </div>
 
+  <!-- Modal: TXT-Import Vorschau -->
+  <div class="modal-backdrop" id="importPreviewModal">
+    <div class="modal-box">
+      <div class="card-title">
+        <span>TXT-Import Vorschau</span>
+        <button class="btn-ghost btn-sm" onclick="cancelTxtImport()">✕</button>
+      </div>
+      <div id="importPreviewSummary" class="muted"></div>
+      <div id="importPreviewErrors"></div>
+      <div class="field" style="margin-top:10px;">
+        <label>Import-Modus</label>
+        <select id="importModeSelect">
+          <option value="merge">Zusammenführen (Duplikate überspringen)</option>
+          <option value="replace">Komplett ersetzen (überschreibt alle Daten)</option>
+        </select>
+      </div>
+      <div class="preview-list" id="importPreviewDetails"></div>
+      <div class="row-gap" style="margin-top:12px;">
+        <button class="btn-red" onclick="confirmTxtImport()">Import durchführen</button>
+        <button class="btn-ghost" onclick="cancelTxtImport()">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_KEYS = {
       vehicle: 'golf3_gl_vehicle_v1',
@@ -939,6 +1156,10 @@
       fuel: 'golf3_gl_fuel_v1',
       parts: 'golf3_gl_parts_v1'
     };
+
+    const TXT_FORMAT_HEADER = 'GOLF3CARMANAGER_BACKUP';
+    const TXT_FORMAT_VERSION = '2.0';
+    const MONTH_NAMES = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 
     const TODAY = new Date().toISOString().slice(0, 10);
 
@@ -1061,6 +1282,9 @@
       selectedPartCategory: 'ALL'
     };
 
+    let autoTxtFileHandle = null;
+    let pendingImportData = null;
+
     function loadState() {
       state.vehicle = JSON.parse(localStorage.getItem(STORAGE_KEYS.vehicle)) || { ...DEFAULT_VEHICLE };
       state.intervals = JSON.parse(localStorage.getItem(STORAGE_KEYS.intervals)) || structuredClone(DEFAULT_INTERVALS);
@@ -1077,6 +1301,7 @@
       localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(state.history));
       localStorage.setItem(STORAGE_KEYS.fuel, JSON.stringify(state.fuel));
       localStorage.setItem(STORAGE_KEYS.parts, JSON.stringify(state.parts));
+      syncAutoTxtFileIfConnected();
     }
 
     function resetAllData() {
@@ -1084,6 +1309,12 @@
       Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k));
       loadState();
       renderAll();
+      syncAutoTxtFileIfConnected();
+    }
+
+    function toggleCollapsible(cardId) {
+      const card = document.getElementById(cardId);
+      if (card) card.classList.toggle('open');
     }
 
     function fmtKm(n) {
@@ -1094,6 +1325,423 @@
       return Number(n || 0).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
     }
 
+    function parseMoney(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      const num = typeof val === 'number' ? val : parseFloat(String(val).replace(',', '.'));
+      return Number.isFinite(num) && num >= 0 ? num : 0;
+    }
+
+    function isValidDateStr(str) {
+      return typeof str === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(str);
+    }
+
+    function getCurrentYearMonth() {
+      const now = new Date();
+      return { year: now.getFullYear(), month: now.getMonth() + 1 };
+    }
+
+    function computePeriodCosts(items, priceKey, dateKey) {
+      const { year, month } = getCurrentYearMonth();
+      let total = 0;
+      let yearTotal = 0;
+      let monthTotal = 0;
+      const seenIds = new Set();
+
+      items.forEach(item => {
+        if (!item) return;
+        if (item.id) {
+          if (seenIds.has(item.id)) return;
+          seenIds.add(item.id);
+        }
+        const price = parseMoney(item[priceKey]);
+        if (price <= 0) return;
+        total += price;
+
+        const dStr = item[dateKey];
+        if (isValidDateStr(dStr)) {
+          const y = parseInt(dStr.slice(0, 4), 10);
+          const m = parseInt(dStr.slice(5, 7), 10);
+          if (y === year) {
+            yearTotal += price;
+            if (m === month) monthTotal += price;
+          }
+        }
+      });
+
+      return { total, yearTotal, monthTotal, year, month };
+    }
+
+    // ==================== TXT EXPORT / IMPORT ====================
+    function sanitizeTxtVal(v) {
+      return String(v ?? '').replace(/\r?\n/g, '\\n');
+    }
+
+    function restoreTxtVal(v) {
+      return String(v ?? '').replace(/\\n/g, '\n');
+    }
+
+    function buildTxtBackup() {
+      const lines = [];
+      lines.push('========================================');
+      lines.push(`${TXT_FORMAT_HEADER} v${TXT_FORMAT_VERSION}`);
+      lines.push(`EXPORT_DATUM: ${new Date().toISOString()}`);
+      lines.push('========================================');
+      lines.push('');
+
+      lines.push('[FAHRZEUG]');
+      const v = state.vehicle;
+      lines.push(`brand=${sanitizeTxtVal(v.brand)}`);
+      lines.push(`model=${sanitizeTxtVal(v.model)}`);
+      lines.push(`year=${v.year}`);
+      lines.push(`engine=${sanitizeTxtVal(v.engine)}`);
+      lines.push(`hp=${v.hp}`);
+      lines.push(`km=${v.km}`);
+      lines.push('');
+
+      lines.push('[WARTUNGSINTERVALLE]');
+      state.intervals.forEach(i => {
+        lines.push('---');
+        lines.push(`id=${sanitizeTxtVal(i.id)}`);
+        lines.push(`title=${sanitizeTxtVal(i.title)}`);
+        lines.push(`intervalKm=${i.intervalKm ?? ''}`);
+        lines.push(`intervalMonths=${i.intervalMonths ?? ''}`);
+        lines.push(`lastKm=${i.lastKm ?? 0}`);
+        lines.push(`lastDate=${sanitizeTxtVal(i.lastDate || '')}`);
+        lines.push(`notes=${sanitizeTxtVal(i.notes || '')}`);
+      });
+      lines.push('');
+
+      lines.push('[CHECKLISTE]');
+      Object.entries(state.checks).forEach(([id, entry]) => {
+        lines.push('---');
+        lines.push(`id=${sanitizeTxtVal(id)}`);
+        lines.push(`checked=${entry.checked ? 'true' : 'false'}`);
+        lines.push(`note=${sanitizeTxtVal(entry.note || '')}`);
+      });
+      lines.push('');
+
+      lines.push('[HISTORIE]');
+      state.history.forEach(h => {
+        lines.push('---');
+        lines.push(`id=${sanitizeTxtVal(h.id)}`);
+        lines.push(`km=${h.km ?? 0}`);
+        lines.push(`date=${sanitizeTxtVal(h.date || '')}`);
+        lines.push(`category=${sanitizeTxtVal(h.category || 'Wartung')}`);
+        lines.push(`title=${sanitizeTxtVal(h.title || '')}`);
+        lines.push(`desc=${sanitizeTxtVal(h.desc || '')}`);
+        lines.push(`cost=${parseMoney(h.cost).toFixed(2)}`);
+      });
+      lines.push('');
+
+      lines.push('[TANKVORGAENGE]');
+      state.fuel.forEach(f => {
+        lines.push('---');
+        lines.push(`id=${sanitizeTxtVal(f.id)}`);
+        lines.push(`date=${sanitizeTxtVal(f.date || '')}`);
+        lines.push(`km=${f.km ?? 0}`);
+        lines.push(`liters=${Number(f.liters || 0).toFixed(2)}`);
+        lines.push(`totalPrice=${parseMoney(f.totalPrice).toFixed(2)}`);
+        lines.push(`pricePerLiter=${Number(f.pricePerLiter || 0).toFixed(3)}`);
+      });
+      lines.push('');
+
+      lines.push('[ERSATZTEILE]');
+      state.parts.forEach(p => {
+        lines.push('---');
+        lines.push(`id=${sanitizeTxtVal(p.id)}`);
+        lines.push(`name=${sanitizeTxtVal(p.name || '')}`);
+        lines.push(`oe=${sanitizeTxtVal(p.oe || '')}`);
+        lines.push(`category=${sanitizeTxtVal(p.category || 'Sonstiges')}`);
+        lines.push(`date=${sanitizeTxtVal(p.date || '')}`);
+        lines.push(`km=${p.km ?? 0}`);
+        lines.push(`price=${parseMoney(p.price).toFixed(2)}`);
+        lines.push(`shop=${sanitizeTxtVal(p.shop || '')}`);
+        lines.push(`notes=${sanitizeTxtVal(p.notes || '')}`);
+      });
+      lines.push('');
+      lines.push('=== ENDE ===');
+      return lines.join('\n');
+    }
+
+    function exportToTxt() {
+      const content = buildTxtBackup();
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `golf3-gl-backup-${TODAY}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      updateSyncStatus(`TXT-Backup heruntergeladen (${new Date().toLocaleTimeString('de-DE')}).`);
+    }
+
+    function updateSyncStatus(msg) {
+      const el = document.getElementById('txtSyncStatus');
+      if (el) el.textContent = msg;
+    }
+
+    async function linkAutoUpdateTxtFile() {
+      if (!('showSaveFilePicker' in window)) {
+        alert('Direkte Datei-Aktualisierung (File System Access API) wird in diesem Browser (z. B. iPhone Safari) nicht unterstützt. Nutze bitte den Button „TXT exportieren“.');
+        return;
+      }
+      try {
+        autoTxtFileHandle = await window.showSaveFilePicker({
+          suggestedName: `golf3-gl-backup-${TODAY}.txt`,
+          types: [{ description: 'TXT-Backup', accept: { 'text/plain': ['.txt'] } }]
+        });
+        await syncAutoTxtFileIfConnected();
+      } catch (err) {
+        if (err && err.name !== 'AbortError') {
+          updateSyncStatus('Verbindung zur TXT-Datei fehlgeschlagen.');
+        }
+      }
+    }
+
+    async function syncAutoTxtFileIfConnected() {
+      if (!autoTxtFileHandle) {
+        updateSyncStatus('Daten lokal gespeichert. Auf iPhone Safari bei Bedarf auf „TXT exportieren“ tippen.');
+        return;
+      }
+      try {
+        const writable = await autoTxtFileHandle.createWritable();
+        await writable.write(buildTxtBackup());
+        await writable.close();
+        updateSyncStatus(`Auto-TXT aktualisiert um ${new Date().toLocaleTimeString('de-DE')}.`);
+      } catch (err) {
+        updateSyncStatus('Auto-TXT konnte nicht beschrieben werden – bitte manuell exportieren.');
+      }
+    }
+
+    function parseTxtBackup(text) {
+      const errors = [];
+      if (!text || !text.includes(TXT_FORMAT_HEADER)) {
+        return { valid: false, errors: ['Ungültige Datei: Kennung GOLF3CARMANAGER_BACKUP fehlt.'] };
+      }
+
+      const lines = text.split(/\r?\n/);
+      let section = null;
+      let currentObj = null;
+
+      const parsed = {
+        vehicle: {},
+        intervals: [],
+        checks: {},
+        history: [],
+        fuel: [],
+        parts: []
+      };
+
+      const flushObject = () => {
+        if (!currentObj || !section) return;
+        if (section === 'WARTUNGSINTERVALLE') {
+          if (currentObj.title) {
+            parsed.intervals.push({
+              id: currentObj.id || ('i_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+              title: restoreTxtVal(currentObj.title),
+              intervalKm: currentObj.intervalKm ? parseInt(currentObj.intervalKm, 10) : null,
+              intervalMonths: currentObj.intervalMonths ? parseInt(currentObj.intervalMonths, 10) : null,
+              lastKm: parseInt(currentObj.lastKm, 10) || 0,
+              lastDate: currentObj.lastDate || '',
+              notes: restoreTxtVal(currentObj.notes || '')
+            });
+          } else {
+            errors.push('Wartungsintervall ohne Titel übersprungen.');
+          }
+        } else if (section === 'CHECKLISTE') {
+          if (currentObj.id) {
+            parsed.checks[currentObj.id] = {
+              checked: currentObj.checked === 'true',
+              note: restoreTxtVal(currentObj.note || '')
+            };
+          }
+        } else if (section === 'HISTORIE') {
+          if (currentObj.title) {
+            parsed.history.push({
+              id: currentObj.id || ('h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+              km: parseInt(currentObj.km, 10) || 0,
+              date: isValidDateStr(currentObj.date) ? currentObj.date : TODAY,
+              category: restoreTxtVal(currentObj.category || 'Wartung'),
+              title: restoreTxtVal(currentObj.title),
+              desc: restoreTxtVal(currentObj.desc || ''),
+              cost: parseMoney(currentObj.cost)
+            });
+          } else {
+            errors.push('Historieneintrag ohne Titel übersprungen.');
+          }
+        } else if (section === 'TANKVORGAENGE') {
+          const liters = parseMoney(currentObj.liters);
+          const totalPrice = parseMoney(currentObj.totalPrice);
+          const km = parseInt(currentObj.km, 10) || 0;
+          if (liters > 0 && km > 0) {
+            parsed.fuel.push({
+              id: currentObj.id || ('fl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+              date: isValidDateStr(currentObj.date) ? currentObj.date : TODAY,
+              km,
+              liters,
+              totalPrice,
+              pricePerLiter: parseMoney(currentObj.pricePerLiter) || (totalPrice / liters)
+            });
+          } else {
+            errors.push('Unvollständiger Tankvorgang übersprungen (Liter/KM ungültig).');
+          }
+        } else if (section === 'ERSATZTEILE') {
+          if (currentObj.name) {
+            parsed.parts.push({
+              id: currentObj.id || ('pt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+              name: restoreTxtVal(currentObj.name),
+              oe: restoreTxtVal(currentObj.oe || '–'),
+              category: restoreTxtVal(currentObj.category || 'Sonstiges'),
+              date: isValidDateStr(currentObj.date) ? currentObj.date : TODAY,
+              km: parseInt(currentObj.km, 10) || 0,
+              price: parseMoney(currentObj.price),
+              shop: restoreTxtVal(currentObj.shop || '–'),
+              notes: restoreTxtVal(currentObj.notes || '')
+            });
+          } else {
+            errors.push('Ersatzteil ohne Bezeichnung übersprungen.');
+          }
+        }
+        currentObj = null;
+      };
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('===') || line.startsWith('EXPORT_DATUM') || line.startsWith(TXT_FORMAT_HEADER)) continue;
+
+        if (line.startsWith('[') && line.endsWith(']')) {
+          flushObject();
+          section = line.slice(1, -1);
+          continue;
+        }
+        if (line === '---') {
+          flushObject();
+          currentObj = {};
+          continue;
+        }
+
+        const eqIdx = line.indexOf('=');
+        if (eqIdx === -1) continue;
+        const key = line.slice(0, eqIdx).trim();
+        const val = line.slice(eqIdx + 1);
+
+        if (section === 'FAHRZEUG') {
+          parsed.vehicle[key] = restoreTxtVal(val);
+        } else if (currentObj !== null) {
+          currentObj[key] = val;
+        }
+      }
+      flushObject();
+
+      if (parsed.vehicle.brand || parsed.vehicle.model) {
+        parsed.vehicle = {
+          brand: parsed.vehicle.brand || state.vehicle.brand,
+          model: parsed.vehicle.model || state.vehicle.model,
+          year: parseInt(parsed.vehicle.year, 10) || state.vehicle.year,
+          engine: parsed.vehicle.engine || state.vehicle.engine,
+          hp: parseInt(parsed.vehicle.hp, 10) || state.vehicle.hp,
+          km: parseInt(parsed.vehicle.km, 10) || state.vehicle.km
+        };
+      } else {
+        parsed.vehicle = null;
+      }
+
+      return { valid: true, data: parsed, errors };
+    }
+
+    function handleTxtFileSelected(event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = parseTxtBackup(String(reader.result || ''));
+        if (!res.valid) {
+          alert('Import fehlgeschlagen:\n' + res.errors.join('\n'));
+          return;
+        }
+        pendingImportData = res.data;
+        const d = res.data;
+        document.getElementById('importPreviewSummary').innerHTML =
+          `Gefundene Datensätze: <strong>${d.vehicle ? '1 Fahrzeug' : '0 Fahrzeuge'}</strong>, ` +
+          `<strong>${d.intervals.length} Wartungen</strong>, ` +
+          `<strong>${Object.keys(d.checks).length} Checkpunkte</strong>, ` +
+          `<strong>${d.history.length} Historie</strong>, ` +
+          `<strong>${d.fuel.length} Tankvorgänge</strong>, ` +
+          `<strong>${d.parts.length} Ersatzteile</strong>.`;
+
+        document.getElementById('importPreviewErrors').innerHTML = res.errors.length
+          ? `<div class="alert-banner alert-warn" style="margin-top:8px;"><div>${res.errors.map(escapeHtml).join('<br/>')}</div></div>`
+          : '';
+
+        const previewItems = [];
+        if (d.vehicle) previewItems.push(`<li><strong>Fahrzeug:</strong> ${escapeHtml(d.vehicle.brand)} ${escapeHtml(d.vehicle.model)} (${d.vehicle.year}, ${fmtKm(d.vehicle.km)})</li>`);
+        d.history.slice(0, 5).forEach(h => previewItems.push(`<li><strong>Historie:</strong> ${h.date} – ${escapeHtml(h.title)} (${fmtEur(h.cost)})</li>`));
+        d.fuel.slice(0, 5).forEach(f => previewItems.push(`<li><strong>Tanken:</strong> ${f.date} – ${fmtKm(f.km)} (${fmtEur(f.totalPrice)})</li>`));
+        d.parts.slice(0, 5).forEach(p => previewItems.push(`<li><strong>Teil:</strong> ${escapeHtml(p.name)} (${fmtEur(p.price)})</li>`));
+        document.getElementById('importPreviewDetails').innerHTML = `<ul>${previewItems.join('') || '<li>Keine Einträge für die Vorschau vorhanden.</li>'}</ul>`;
+
+        document.getElementById('importPreviewModal').classList.add('open');
+      };
+      reader.onerror = () => alert('Die ausgewählte TXT-Datei konnte nicht gelesen werden.');
+      reader.readAsText(file, 'utf-8');
+    }
+
+    function cancelTxtImport() {
+      pendingImportData = null;
+      closeModal('importPreviewModal');
+    }
+
+    function mergeByKey(existing, incoming, keyFn) {
+      const seen = new Set(existing.map(keyFn));
+      const merged = [...existing];
+      let added = 0;
+      incoming.forEach(item => {
+        const k = keyFn(item);
+        if (!seen.has(k)) {
+          seen.add(k);
+          merged.push(item);
+          added++;
+        }
+      });
+      return { merged, added };
+    }
+
+    function confirmTxtImport() {
+      if (!pendingImportData) return;
+      const mode = document.getElementById('importModeSelect').value;
+      const d = pendingImportData;
+
+      if (mode === 'replace') {
+        if (!confirm('Achtung: Alle aktuell gespeicherten Daten werden vollständig durch die TXT-Datei ersetzt. Fortfahren?')) return;
+        if (d.vehicle) state.vehicle = d.vehicle;
+        state.intervals = d.intervals;
+        state.checks = d.checks;
+        state.history = d.history;
+        state.fuel = d.fuel;
+        state.parts = d.parts;
+      } else {
+        if (d.vehicle && confirm('Fahrzeugstammdaten aus der TXT-Datei übernehmen?')) {
+          state.vehicle = d.vehicle;
+        }
+        state.intervals = mergeByKey(state.intervals, d.intervals, x => x.title + '|' + x.lastDate + '|' + x.lastKm).merged;
+        state.checks = { ...state.checks, ...d.checks };
+        state.history = mergeByKey(state.history, d.history, x => x.date + '|' + x.km + '|' + x.title).merged;
+        state.fuel = mergeByKey(state.fuel, d.fuel, x => x.date + '|' + x.km + '|' + x.liters).merged;
+        state.parts = mergeByKey(state.parts, d.parts, x => x.name + '|' + x.oe + '|' + x.date + '|' + x.price).merged;
+      }
+
+      pendingImportData = null;
+      closeModal('importPreviewModal');
+      persistState();
+      renderAll();
+      alert('TXT-Import erfolgreich abgeschlossen.');
+    }
+
+    // ==================== WARTUNG ====================
     function evaluateInterval(item, currentKm) {
       let kmRatio = null;
       let timeRatio = null;
@@ -1159,13 +1807,12 @@
       document.getElementById('vehHp').value = v.hp;
       document.getElementById('vehKm').value = v.km;
 
-      // Default KM in forms
-      document.getElementById('histKm').value = v.km;
-      document.getElementById('fuelKm').value = v.km;
-      document.getElementById('partKm').value = v.km;
-      document.getElementById('histDate').value = TODAY;
-      document.getElementById('fuelDate').value = TODAY;
-      document.getElementById('partDate').value = TODAY;
+      if (!document.getElementById('histKm').value) document.getElementById('histKm').value = v.km;
+      if (!document.getElementById('fuelKm').value) document.getElementById('fuelKm').value = v.km;
+      if (!document.getElementById('partKm').value) document.getElementById('partKm').value = v.km;
+      if (!document.getElementById('histDate').value) document.getElementById('histDate').value = TODAY;
+      if (!document.getElementById('fuelDate').value) document.getElementById('fuelDate').value = TODAY;
+      if (!document.getElementById('partDate').value) document.getElementById('partDate').value = TODAY;
     }
 
     function saveVehicleForm() {
@@ -1215,17 +1862,8 @@
         return;
       }
 
-      const barColors = {
-        OK: '#22c55e',
-        BALD_FAELLIG: '#eab308',
-        UEBERFAELLIG: '#ef4444'
-      };
-
-      const statusLabels = {
-        OK: 'OK',
-        BALD_FAELLIG: 'Bald fällig',
-        UEBERFAELLIG: 'Überfällig'
-      };
+      const barColors = { OK: '#22c55e', BALD_FAELLIG: '#eab308', UEBERFAELLIG: '#ef4444' };
+      const statusLabels = { OK: 'OK', BALD_FAELLIG: 'Bald fällig', UEBERFAELLIG: 'Überfällig' };
 
       grid.innerHTML = items.map(({ item, ev }) => `
         <div class="interval-card">
@@ -1264,9 +1902,7 @@
       target.lastKm = state.vehicle.km;
       target.lastDate = TODAY;
 
-      const addHist = confirm(`„${target.title}“ bei ${fmtKm(state.vehicle.km)} als erledigt markieren?
-
-Soll auch automatisch ein Eintrag in die Historie geschrieben werden?`);
+      const addHist = confirm(`„${target.title}“ bei ${fmtKm(state.vehicle.km)} als erledigt markieren?\n\nSoll auch automatisch ein Eintrag in die Historie geschrieben werden?`);
       if (addHist) {
         state.history.unshift({
           id: 'h_' + Date.now(),
@@ -1338,6 +1974,7 @@ Soll auch automatisch ein Eintrag in die Historie geschrieben werden?`);
       renderAll();
     }
 
+    // ==================== CHECKLISTS ====================
     function renderChecklistSection(containerId, list) {
       const el = document.getElementById(containerId);
       el.innerHTML = list.map(item => {
@@ -1377,6 +2014,7 @@ Soll auch automatisch ein Eintrag in die Historie geschrieben werden?`);
       renderChecklistSection('checkForgotten', CHECK_SECTIONS.forgotten);
     }
 
+    // ==================== HISTORIE ====================
     function addHistoryEntry() {
       const title = document.getElementById('histTitle').value.trim();
       if (!title) return alert('Bitte einen Titel für den Historien-Eintrag eingeben.');
@@ -1384,26 +2022,21 @@ Soll auch automatisch ein Eintrag in die Historie geschrieben werden?`);
       const km = parseInt(document.getElementById('histKm').value, 10) || state.vehicle.km;
       const date = document.getElementById('histDate').value || TODAY;
       const category = document.getElementById('histCategory').value;
-      const cost = parseFloat(document.getElementById('histCost').value) || 0;
+      const cost = parseMoney(document.getElementById('histCost').value);
       const desc = document.getElementById('histDesc').value.trim();
 
       state.history.push({
         id: 'h_' + Date.now(),
-        km,
-        date,
-        category,
-        title,
-        desc,
-        cost
+        km, date, category, title, desc, cost
       });
 
-      if (km > state.vehicle.km) {
-        state.vehicle.km = km;
-      }
+      if (km > state.vehicle.km) state.vehicle.km = km;
 
       document.getElementById('histTitle').value = '';
       document.getElementById('histDesc').value = '';
       document.getElementById('histCost').value = '';
+      document.getElementById('histKm').value = state.vehicle.km;
+      document.getElementById('histDate').value = TODAY;
 
       persistState();
       renderAll();
@@ -1417,6 +2050,13 @@ Soll auch automatisch ein Eintrag in die Historie geschrieben werden?`);
     }
 
     function renderHistory() {
+      const stats = computePeriodCosts(state.history, 'cost', 'date');
+      document.getElementById('histTotalCost').textContent = fmtEur(stats.total);
+      document.getElementById('histYearLabel').textContent = `Kosten ${stats.year}`;
+      document.getElementById('histYearCost').textContent = fmtEur(stats.yearTotal);
+      document.getElementById('histMonthLabel').textContent = `Kosten ${MONTH_NAMES[stats.month - 1]} ${stats.year}`;
+      document.getElementById('histMonthCost').textContent = fmtEur(stats.monthTotal);
+
       const sorted = [...state.history].sort((a, b) => b.km - a.km || b.date.localeCompare(a.date));
       const el = document.getElementById('historyTimeline');
       if (!sorted.length) {
@@ -1439,37 +2079,31 @@ Soll auch automatisch ein Eintrag in die Historie geschrieben werden?`);
       `).join('');
     }
 
+    // ==================== TANKEN ====================
     function addFuelEntry() {
       const date = document.getElementById('fuelDate').value || TODAY;
       const km = parseInt(document.getElementById('fuelKm').value, 10);
-      const liters = parseFloat(document.getElementById('fuelLiters').value);
-      const totalPrice = parseFloat(document.getElementById('fuelTotalPrice').value);
-      let ppl = parseFloat(document.getElementById('fuelPricePerLiter').value);
+      const liters = parseMoney(document.getElementById('fuelLiters').value);
+      const totalPrice = parseMoney(document.getElementById('fuelTotalPrice').value);
+      let ppl = parseMoney(document.getElementById('fuelPricePerLiter').value);
 
       if (!km || !liters || liters <= 0 || isNaN(totalPrice) || totalPrice < 0) {
         return alert('Bitte gültige Werte für Kilometerstand, Liter und Gesamtpreis eingeben.');
       }
-
-      if (!ppl || ppl <= 0) {
-        ppl = totalPrice / liters;
-      }
+      if (!ppl || ppl <= 0) ppl = totalPrice / liters;
 
       state.fuel.push({
         id: 'fl_' + Date.now(),
-        date,
-        km,
-        liters,
-        totalPrice,
-        pricePerLiter: ppl
+        date, km, liters, totalPrice, pricePerLiter: ppl
       });
 
-      if (km > state.vehicle.km) {
-        state.vehicle.km = km;
-      }
+      if (km > state.vehicle.km) state.vehicle.km = km;
 
       document.getElementById('fuelLiters').value = '';
       document.getElementById('fuelTotalPrice').value = '';
       document.getElementById('fuelPricePerLiter').value = '';
+      document.getElementById('fuelKm').value = state.vehicle.km;
+      document.getElementById('fuelDate').value = TODAY;
 
       persistState();
       renderAll();
@@ -1482,23 +2116,62 @@ Soll auch automatisch ein Eintrag in die Historie geschrieben werden?`);
       renderFuel();
     }
 
+    function renderFuelMonthly() {
+      const selectEl = document.getElementById('fuelYearSelect');
+      const container = document.getElementById('fuelMonthlyContainer');
+      const { year: curYear } = getCurrentYearMonth();
+
+      const yearsSet = new Set([curYear]);
+      state.fuel.forEach(f => {
+        if (isValidDateStr(f.date)) yearsSet.add(parseInt(f.date.slice(0, 4), 10));
+      });
+      const years = [...yearsSet].sort((a, b) => b - a);
+      const prevSelected = parseInt(selectEl.value, 10);
+      const activeYear = years.includes(prevSelected) ? prevSelected : years[0];
+
+      selectEl.innerHTML = years.map(y => `<option value="${y}" ${y === activeYear ? 'selected' : ''}>${y}</option>`).join('');
+
+      const monthlySums = Array(12).fill(0);
+      let yearSum = 0;
+      state.fuel.forEach(f => {
+        if (!isValidDateStr(f.date)) return;
+        const y = parseInt(f.date.slice(0, 4), 10);
+        const m = parseInt(f.date.slice(5, 7), 10) - 1;
+        if (y === activeYear && m >= 0 && m < 12) {
+          const p = parseMoney(f.totalPrice);
+          monthlySums[m] += p;
+          yearSum += p;
+        }
+      });
+
+      container.innerHTML = `
+        <div class="muted" style="margin-bottom:6px;">Jahressumme ${activeYear}: <strong style="color:#fff;">${fmtEur(yearSum)}</strong></div>
+        <div class="monthly-grid">
+          ${monthlySums.map((sum, idx) => `
+            <div class="month-cell ${sum > 0 ? 'has-data' : 'empty'}">
+              <div class="m-name">${MONTH_NAMES[idx]} ${activeYear}</div>
+              <div class="m-val">${fmtEur(sum)}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
     function renderFuel() {
       const sorted = [...state.fuel].sort((a, b) => a.km - b.km);
-      const totalCost = sorted.reduce((acc, f) => acc + Number(f.totalPrice || 0), 0);
+      const totalCost = sorted.reduce((acc, f) => acc + parseMoney(f.totalPrice), 0);
       document.getElementById('fuelTotalCost').textContent = fmtEur(totalCost);
 
       if (sorted.length >= 2) {
         const first = sorted[0];
         const last = sorted[sorted.length - 1];
         const dist = last.km - first.km;
-        const litersAfterFirst = sorted.slice(1).reduce((acc, f) => acc + Number(f.liters || 0), 0);
-        const costAfterFirst = sorted.slice(1).reduce((acc, f) => acc + Number(f.totalPrice || 0), 0);
+        const litersAfterFirst = sorted.slice(1).reduce((acc, f) => acc + parseMoney(f.liters), 0);
+        const costAfterFirst = sorted.slice(1).reduce((acc, f) => acc + parseMoney(f.totalPrice), 0);
 
         if (dist > 0) {
-          const avgCons = (litersAfterFirst / dist) * 100;
-          const costPerKm = costAfterFirst / dist;
-          document.getElementById('fuelAvgCons').textContent = avgCons.toFixed(2).replace('.', ',') + ' L';
-          document.getElementById('fuelCostPerKm').textContent = fmtEur(costPerKm);
+          document.getElementById('fuelAvgCons').textContent = ((litersAfterFirst / dist) * 100).toFixed(2).replace('.', ',') + ' L';
+          document.getElementById('fuelCostPerKm').textContent = fmtEur(costAfterFirst / dist);
         } else {
           document.getElementById('fuelAvgCons').textContent = '–';
           document.getElementById('fuelCostPerKm').textContent = '–';
@@ -1507,6 +2180,8 @@ Soll auch automatisch ein Eintrag in die Historie geschrieben werden?`);
         document.getElementById('fuelAvgCons').textContent = '–';
         document.getElementById('fuelCostPerKm').textContent = '–';
       }
+
+      renderFuelMonthly();
 
       const listEl = document.getElementById('fuelList');
       if (!sorted.length) {
@@ -1528,6 +2203,7 @@ Soll auch automatisch ein Eintrag in die Historie geschrieben werden?`);
       `).join('');
     }
 
+    // ==================== ERSATZTEILE ====================
     function addPartEntry() {
       const name = document.getElementById('partName').value.trim();
       if (!name) return alert('Bitte eine Teile-Bezeichnung eingeben.');
@@ -1539,7 +2215,7 @@ Soll auch automatisch ein Eintrag in die Historie geschrieben werden?`);
         category: document.getElementById('partCategory').value,
         date: document.getElementById('partDate').value || TODAY,
         km: parseInt(document.getElementById('partKm').value, 10) || state.vehicle.km,
-        price: parseFloat(document.getElementById('partPrice').value) || 0,
+        price: parseMoney(document.getElementById('partPrice').value),
         shop: document.getElementById('partShop').value.trim() || '–',
         notes: document.getElementById('partNotes').value.trim()
       });
@@ -1549,6 +2225,8 @@ Soll auch automatisch ein Eintrag in die Historie geschrieben werden?`);
       document.getElementById('partPrice').value = '';
       document.getElementById('partShop').value = '';
       document.getElementById('partNotes').value = '';
+      document.getElementById('partKm').value = state.vehicle.km;
+      document.getElementById('partDate').value = TODAY;
 
       persistState();
       renderParts();
@@ -1562,6 +2240,13 @@ Soll auch automatisch ein Eintrag in die Historie geschrieben werden?`);
     }
 
     function renderParts() {
+      const stats = computePeriodCosts(state.parts, 'price', 'date');
+      document.getElementById('partsTotalCost').textContent = fmtEur(stats.total);
+      document.getElementById('partsYearLabel').textContent = `Ausgaben ${stats.year}`;
+      document.getElementById('partsYearCost').textContent = fmtEur(stats.yearTotal);
+      document.getElementById('partsMonthLabel').textContent = `Ausgaben ${MONTH_NAMES[stats.month - 1]} ${stats.year}`;
+      document.getElementById('partsMonthCost').textContent = fmtEur(stats.monthTotal);
+
       const categories = ['ALL', 'Motor & Dichtung', 'Riemen & Kühlung', 'Fahrwerk & Bremsen', 'Zündung & Filter', 'Innenraum & Karosserie'];
       const chipsEl = document.getElementById('partCategoryChips');
       chipsEl.innerHTML = categories.map(cat => `
@@ -1571,6 +2256,8 @@ Soll auch automatisch ein Eintrag in die Historie geschrieben werden?`);
       `).join('');
 
       const q = (document.getElementById('partSearch').value || '').toLowerCase().trim();
+      const sortMode = document.getElementById('partSortSelect').value || 'date_desc';
+
       const filtered = state.parts.filter(p => {
         const catMatch = state.selectedPartCategory === 'ALL' || p.category === state.selectedPartCategory;
         const textMatch = !q ||
@@ -1581,13 +2268,25 @@ Soll auch automatisch ein Eintrag in die Historie geschrieben werden?`);
         return catMatch && textMatch;
       });
 
+      const sorted = [...filtered].sort((a, b) => {
+        switch (sortMode) {
+          case 'name_asc': return (a.name || '').localeCompare(b.name || '', 'de');
+          case 'name_desc': return (b.name || '').localeCompare(a.name || '', 'de');
+          case 'date_asc': return (a.date || '').localeCompare(b.date || '');
+          case 'date_desc': return (b.date || '').localeCompare(a.date || '');
+          case 'price_asc': return parseMoney(a.price) - parseMoney(b.price);
+          case 'price_desc': return parseMoney(b.price) - parseMoney(a.price);
+          default: return 0;
+        }
+      });
+
       const listEl = document.getElementById('partsList');
-      if (!filtered.length) {
+      if (!sorted.length) {
         listEl.innerHTML = `<p class="muted">Keine passenden Ersatzteile gefunden.</p>`;
         return;
       }
 
-      listEl.innerHTML = filtered.map(p => `
+      listEl.innerHTML = sorted.map(p => `
         <div class="list-card">
           <div>
             <div style="font-weight:800;font-size:0.95rem;">${escapeHtml(p.name)}</div>
@@ -1608,6 +2307,7 @@ Soll auch automatisch ein Eintrag in die Historie geschrieben werden?`);
       renderParts();
     }
 
+    // ==================== NAVIGATION & MODALS ====================
     function switchTab(tabName) {
       document.querySelectorAll('.section-panel').forEach(s => s.classList.remove('active'));
       document.getElementById('tab-' + tabName).classList.add('active');
